@@ -27,9 +27,12 @@ class RouteAccessPolicy {
   ///
   /// Sign-in carries the requested [location] so that signing in returns the
   /// person to it. Only an in-app path is honoured; anything else goes Home.
+  /// [isAfterSignOut] carries nothing: the next sign-in may be a different
+  /// Account, and the location belonged to the Session that ended.
   RouteGuardDecision sessionAccessDecision({
     required Session session,
     required Uri location,
+    required bool isAfterSignOut,
   }) {
     final isOnSignIn = location.path == AppRoutes.signInPath;
 
@@ -38,7 +41,7 @@ class RouteAccessPolicy {
         return const RouteGuardDecision.allow();
       case SignedOut():
         final carried = location.toString();
-        if (carried == AppRoutes.rootPath) {
+        if (isAfterSignOut || carried == AppRoutes.rootPath) {
           return const RouteGuardDecision.redirect(AppRoutes.signInPath);
         }
 
@@ -67,9 +70,14 @@ class RouteAccessPolicy {
   RouteGuardDecision locationAccessDecision({
     required Session session,
     required Uri location,
+    required bool isAfterSignOut,
     required bool isMatched,
   }) {
-    final gate = sessionAccessDecision(session: session, location: location);
+    final gate = sessionAccessDecision(
+      session: session,
+      location: location,
+      isAfterSignOut: isAfterSignOut,
+    );
     if (gate.redirectPath != null || isMatched) {
       return gate;
     }

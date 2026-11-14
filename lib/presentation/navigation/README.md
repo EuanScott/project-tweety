@@ -54,9 +54,13 @@ top-level redirect, not a widget above the router and not per-route guards:
 - Signed out, the gate sends every location to `/sign-in?from=<location>`.
   Signed in, it sends `/sign-in` to the carried location, or Home when there
   is none or it is not an in-app path.
-- `SessionNotifier` gives the redirect the current Session and re-runs it each
-  time the Session changes, through `refreshListenable`. `MyApp` owns it and
-  disposes it with the router.
+- After a sign-out, the gate sends every location to `/sign-in` and carries
+  nothing. The next sign-in can be a different Account, so it goes Home, not
+  to the page of the Session that ended.
+- `SessionNotifier` gives the redirect the current Session, and whether that
+  Session followed a sign-out. It re-runs the redirect each time the Session
+  changes, through `refreshListenable`. `MyApp` owns it and disposes it with
+  the router.
 - `/sign-in` sits beside the tab shell, so it renders without tabs.
 
 The sign-in page never navigates. Signing in changes the Session, and the gate

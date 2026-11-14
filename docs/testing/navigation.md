@@ -104,8 +104,10 @@ start` and `xcrun simctl openurl` commands for the chosen scheme or domain.
 ## Launch Gate
 
 `test/presentation/navigation/sign_in_gate.flow_test.dart` drives `MyApp`
-through the gate: signed out at launch, a deep link carried through sign-in,
-Home after signing in from the root, and back to sign-in after signing out.
+through the gate: signed out at launch, a deep link to each route family
+carried through sign-in, a blocked Settings link that asks for sign-in before
+it shows Access denied, Home after signing in from the root, back to sign-in
+after signing out, and Home after signing in again.
 `route_access.policy_test.dart` covers every row of the decision, including a
 carried location that is not an in-app path.
 

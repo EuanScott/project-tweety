@@ -33,6 +33,7 @@ void main() {
           .sessionAccessDecision(
             session: session,
             location: Uri.parse(location),
+            isAfterSignOut: false,
           )
           .redirectPath;
     }
@@ -51,6 +52,17 @@ void main() {
         expect(decide(signedOut, '/'), AppRoutes.signInPath);
       },
     );
+
+    test('signed out by a sign-out: redirects to sign-in and carries nothing, '
+        'because the location belonged to the Session that ended', () {
+      final decision = policy.sessionAccessDecision(
+        session: signedOut,
+        location: Uri.parse('/logs/abc'),
+        isAfterSignOut: true,
+      );
+
+      expect(decision.redirectPath, AppRoutes.signInPath);
+    });
 
     test('signed out, on sign-in: allows', () {
       expect(decide(signedOut, '/sign-in'), isNull);
@@ -98,6 +110,7 @@ void main() {
           .locationAccessDecision(
             session: session,
             location: Uri.parse(location),
+            isAfterSignOut: false,
             isMatched: matched,
           )
           .redirectPath;

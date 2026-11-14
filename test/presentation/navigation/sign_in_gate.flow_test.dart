@@ -69,6 +69,52 @@ void main() {
       );
     });
 
+    for (final location in [
+      AppRoutes.homePath,
+      AppRoutes.homeNotFoundPath,
+      AppRoutes.accessDeniedPath,
+      AppRoutes.logsPath,
+      AppRoutes.logsNewPath,
+      '${AppRoutes.logsDetailFullPathPrefix}entry-1',
+      AppRoutes.settingsPath,
+      AppRoutes.settingsAppPreferencesFullPath,
+    ]) {
+      testWidgets('a deep link to $location while signed out shows sign-in '
+          'without the tab shell, and signing in lands there', (tester) async {
+        await pumpApp(
+          tester,
+          session: const Session.signedOut(),
+          initialLocation: location,
+          // Stops the not-found page's scene, so the app can settle.
+          disableAnimations: true,
+        );
+
+        expect(find.byType(SignInPage), findsOneWidget);
+        expect(find.byType(NavigationBar), findsNothing);
+        expect(currentRoutePath(tester), AppRoutes.signInPath);
+
+        await signIn(tester);
+
+        expect(currentRoutePath(tester), location);
+      });
+    }
+
+    testWidgets('a deep link to blocked Settings while signed out asks for '
+        'sign-in first, then explains the block', (tester) async {
+      await pumpApp(
+        tester,
+        session: const Session.signedOut(),
+        initialLocation: AppRoutes.settingsAppPreferencesFullPath,
+        canAccessSettings: false,
+      );
+
+      expect(currentRoutePath(tester), AppRoutes.signInPath);
+
+      await signIn(tester);
+
+      expect(currentRoutePath(tester), AppRoutes.accessDeniedPath);
+    });
+
     testWidgets('signing in from the root lands on Home', (tester) async {
       await pumpApp(tester, session: const Session.signedOut());
 
@@ -89,6 +135,22 @@ void main() {
 
       expect(find.byType(SignInPage), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
+    });
+
+    testWidgets('signing in after a sign-out lands on Home, not the page '
+        'the earlier Session was on', (tester) async {
+      final repository = FakeAuthRepository();
+      replaceAuthRepository(repository);
+      await pumpApp(
+        tester,
+        initialLocation: AppRoutes.settingsAppPreferencesFullPath,
+      );
+
+      repository.emit(const Session.signedOut());
+      await tester.pumpAndSettle();
+      await signIn(tester);
+
+      expect(currentRoutePath(tester), AppRoutes.homePath);
     });
 
     testWidgets('a signed-in person who opens sign-in goes Home', (

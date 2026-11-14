@@ -69,6 +69,7 @@ GoRouter createRouter({
         .locationAccessDecision(
           session: session.session,
           location: state.uri,
+          isAfterSignOut: session.isAfterSignOut,
           isMatched: state.error == null,
         )
         .redirectPath,
