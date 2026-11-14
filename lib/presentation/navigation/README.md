@@ -41,8 +41,64 @@ This keeps the route graph easy to scan while moving repeated shell logic out of
 `go_router` treats the incoming location as the source of truth, so routes such
 as `/settings/app-preferences` and `/logs/:entryId` can be opened directly.
 
-Widget tests exercise this with `MyApp(initialLocation: ...)`. Platform-level
-Android and iOS link registration is not configured yet.
+### Links from outside the app
+
+Android and iOS open the app for links of this form:
+
+```text
+projecttweety://app/<route>
+projecttweety://app/logs/abc       → /logs/abc
+projecttweety://app/settings       → /settings
+```
+
+The Android and iOS engines send the whole link to the router, with the
+scheme and the host. The router's first decision,
+`RouteAccessPolicy.locationAccessDecision`, sends a link to its in-app
+location: the path, the query and the fragment. It drops the scheme and the
+host. So the host is always `app`, and the route follows it. In
+`projecttweety://logs/abc`, `logs` is the host, so the route is `/abc`, and
+the not-found page shows.
+
+After that first decision, the link is a normal location. It goes through
+the launch gate. A signed-out person sees sign-in first, then the linked
+page.
+
+The registration is in `android/app/src/main/AndroidManifest.xml` (an intent
+filter on `MainActivity`) and `ios/Runner/Info.plist` (an entry in
+`CFBundleURLTypes`, beside the Google sign-in scheme). Flutter deep linking
+is on by default, so no Flutter setting is needed.
+
+### Limitations
+
+**There are no `https://` links, and there will not be.** Verified web links
+(Android App Links and iOS Universal Links) need a web domain that the
+project owns. The domain hosts a file that proves the app may open its links.
+This is a playground project, and it has no domain, so these links are out of
+scope. The custom `projecttweety://` link is the only link from outside the
+app. This has these results:
+
+- **Many apps do not make the link tappable.** Gmail, most chat apps and many
+  web pages make only `https://` links tappable. In those apps, a
+  `projecttweety://` link shows as plain text. Do not expect a link in an
+  email or a chat message to open the app.
+- **A device without the app does nothing with the link.** There is no web
+  page to fall back to.
+- **Any app can claim the same scheme.** The operating system does not check
+  who owns `projecttweety://`. If another app on the device claims it, the
+  link can open that app instead. So a link must never carry a secret, such
+  as a token or a one-time code. The launch gate and the Firestore rules
+  still protect the data, because each link is only a location.
+
+The link works well from places that open it directly: notifications, QR
+codes, and the test commands in
+[navigation testing](../../../docs/testing/navigation.md#links-from-outside-the-app).
+
+After a sign-out, the gate carries no location to the next sign-in (see
+[Launch Gate](#launch-gate)). This includes a link opened before the person
+signs in again: sign-in then goes Home, not to the link.
+
+Widget tests send links with `MyApp(initialLocation: ...)` for a cold start,
+and through the system navigation channel for a running app.
 
 ## Launch Gate
 

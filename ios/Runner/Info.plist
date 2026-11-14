@@ -38,6 +38,17 @@
 				<string>com.googleusercontent.apps.524769488861-fv4e73m5f9r0n7046vejo0aeropm5ek7</string>
 			</array>
 		</dict>
+		<!-- App links: projecttweety://app/<route>. See lib/presentation/navigation/README.md. -->
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>dev.euanscott.projecttweety.applinks</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>projecttweety</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>

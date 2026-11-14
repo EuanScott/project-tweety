@@ -93,13 +93,52 @@ That page is the same not-found page, alone, and "Go home" goes to Home.
 cases, the swipe-back, and the Settings preview row, which opens the page over
 Settings. `route_access.policy_test.dart` covers the redirect target.
 
-## Important Limitation
+## Links from outside the app
 
-Android and iOS external link registration is not configured yet. These tests
-verify router-level paths once Flutter receives a location.
+The app opens `projecttweety://app/<route>` links. There are no `https://`
+links, because the project has no domain. The
+[navigation README](../../lib/presentation/navigation/README.md#limitations)
+explains why, and what does not work as a result.
 
-When platform links are added, extend this guide with concrete `adb shell am
-start` and `xcrun simctl openurl` commands for the chosen scheme or domain.
+`test/presentation/navigation/system_link.flow_test.dart` sends the whole
+`projecttweety://app/...` link, as the Android and iOS engines do. It sends
+the link at a cold start and to a running app. It checks that the link goes
+through the launch gate. `route_access.policy_test.dart` covers how a link
+becomes its in-app location.
+
+A host test cannot check the platform registration: that Android and iOS
+open this app for the link. Check that on a device.
+
+Start the app signed in, so the linked page shows:
+
+```sh
+flutter run -t lib/main_dev.dart
+```
+
+Then open a link.
+
+Android emulator or device:
+
+```sh
+adb shell am start -a android.intent.action.VIEW \
+  -d "projecttweety://app/settings/app-preferences"
+```
+
+iOS simulator:
+
+```sh
+xcrun simctl openurl booted "projecttweety://app/settings/app-preferences"
+```
+
+Expected result: the App preferences page. Try it with the app closed and
+with the app open.
+
+To check the launch gate, use `flutter run` and sign out. Then close the
+app fully and open the link. The link shows sign-in, and signing in opens App
+preferences.
+
+Close the app before you open the link. After a sign-out in the same run, the
+gate carries no location. Sign-in then goes Home.
 
 ## Launch Gate
 

@@ -116,6 +116,15 @@ void main() {
           .redirectPath;
     }
 
+    test('a link from outside the app: goes to its in-app location before '
+        'the launch gate runs', () {
+      expect(
+        decide(signedOut, 'projecttweety://app/logs/abc?x=1#top'),
+        '/logs/abc?x=1#top',
+      );
+      expect(decide(signedIn, 'projecttweety://app'), '/');
+    });
+
     test('signed in, a matched location: allows', () {
       expect(decide(signedIn, '/logs'), isNull);
     });

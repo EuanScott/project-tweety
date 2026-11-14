@@ -64,7 +64,11 @@ class RouteAccessPolicy {
 
   /// The router's top-level decision for [location].
   ///
-  /// The launch gate comes first. Once it lets a person through, a location
+  /// A link from outside the app comes first. The Android and iOS engines
+  /// send the whole `projecttweety://app/<route>` link, so it goes to its
+  /// in-app location, and the decision then runs again on that.
+  ///
+  /// The launch gate comes next. Once it lets a person through, a location
   /// no route matches, most often a broken deep link, shows the not-found
   /// page over Home, so leaving it goes back to Home.
   RouteGuardDecision locationAccessDecision({
@@ -73,6 +77,16 @@ class RouteAccessPolicy {
     required bool isAfterSignOut,
     required bool isMatched,
   }) {
+    if (location.hasScheme || location.hasAuthority) {
+      return RouteGuardDecision.redirect(
+        Uri(
+          path: location.path.isEmpty ? AppRoutes.rootPath : location.path,
+          query: location.hasQuery ? location.query : null,
+          fragment: location.hasFragment ? location.fragment : null,
+        ).toString(),
+      );
+    }
+
     final gate = sessionAccessDecision(
       session: session,
       location: location,
