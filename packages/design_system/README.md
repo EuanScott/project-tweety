@@ -1,49 +1,46 @@
 # design_system
 
-Shared Flutter design system package for Tweety applications.
+`design_system` is the local Flutter package that holds the theme and the
+shared adaptive controls for Project Tweety. Today, Project Tweety and the
+[component gallery](example/README.md) are the only apps that use it. The
+package does not depend on Project Tweety, so another app can use it later
+without copying code.
 
-This package is the beginning of the app modularization journey. It owns reusable theming and
-design-level presentation concerns so multiple apps can share the same visual foundation without
-copying code.
+## What the package holds
 
-## What lives here
+- the `ThemeData` for light and dark mode
+- the colour and surface tokens
+- the typography
+- the theme settings for Material components
+- the brand definitions
+- the adaptive controls, which choose between Material and Cupertino
+- the branded controls, whose look a third party sets
 
-- shared `ThemeData` construction
-- shared color and surface tokens
-- shared typography
-- shared component theme configuration
-- shared brand definitions
-- adaptive UI primitives, which own the Material and Cupertino branching
-- branded controls whose look a third party owns
-
-## What does not live here
+## What the package does not hold
 
 - app-specific widgets
 - routes and navigation flows
 - feature BLoCs
-- data or domain logic
+- data or domain code
 - business rules
 
-## Current public API
+## Public API
 
-`lib/design_system.dart` is the full list of exports. In summary:
+[`lib/design_system.dart`](lib/design_system.dart) is the full list of exports.
+Read that file for the current names. The exports fall into these groups:
 
-- Theme: `DesignSystemTheme.light(...)`, `DesignSystemTheme.dark(...)`,
-  `DesignBrand`, `DesignBrands`, the bottom-sheet theme, and the status-colour
-  and text-theme extensions.
-- Adaptive primitives in `src/adaptive/`: buttons (`AppButton`,
-  `AppIconButton`, `AppFloatingActionButton`), inputs (`AppTextField`,
-  `AppPickerField`, `AppSwitch`, `AppSegmentedControl`, `AppSwatchPicker`,
-  `AppSelectionRow`), lists (`AppListSection`, `AppListTile`), feedback
-  (`showAppConfirmationDialog`, `AppLoadingIndicator`, `AppRefreshIndicator`),
-  page layout (`AppPageIntro`, `AppPrimaryActionPane`, `PaneLayoutScope`,
-  `PaneLayoutMode`), and
-  platform and size helpers (`AppDesignPlatform`, `DisplayMetrics`).
-- Branded: `AppGoogleSignInButton`, the official "Sign in with Google" button.
+- **Theme.** `DesignSystemTheme.light(...)` and `DesignSystemTheme.dark(...)`,
+  `DesignBrand` and `DesignBrands`, the bottom-sheet theme, and the
+  status-colour and text-theme extensions.
+- **Adaptive controls**, in `src/adaptive/`. These include buttons, text and
+  picker fields, switches, list sections and tiles, dialogs, loading and
+  refresh indicators, and the page and pane layout helpers.
+- **Branded controls**, in `src/branded/`. `AppGoogleSignInButton` is the
+  official "Sign in with Google" button.
 
 ## Usage
 
-Add the package as a local path dependency in the consuming app:
+Add the package as a local path dependency in the app:
 
 ```yaml
 dependencies:
@@ -68,15 +65,11 @@ MaterialApp(
 
 ## Branding
 
-The package is built around a shared theme structure with brand-specific tokens.
+Every brand uses the same theme code. Only the brand tokens differ. So two
+apps with different brands get the same layout and behaviour, and a person can
+still tell them apart.
 
-That means:
-
-- several brands can use the same theme logic
-- only brand values need to differ
-- apps stay visually aligned while still being distinguishable
-
-Current bundled brands, one per theme colour:
+The package has one brand for each theme colour:
 
 - `DesignBrands.fjord` (the default)
 - `DesignBrands.fynbos`
@@ -86,38 +79,39 @@ Current bundled brands, one per theme colour:
 - `DesignBrands.douro`
 - `DesignBrands.cuillin`
 
-`DesignBrands.all` lists every bundled brand. Its order means nothing.
-Status colours, error colours, the outline and the text on surfaces are the
-same in every preset.
+`DesignBrands.all` lists every brand. Its order means nothing. The status
+colours, the error colours, the outline, and the text on surfaces are the same
+in every brand.
 
-## Adding a new brand
+## Add a brand
 
-1. Create a new `DesignBrand` in `lib/src/theme/design_brands.dart`
-2. Supply the required brand tokens. `primary`, `onPrimary`, `secondary` and
-   `onSecondary` each have a light and a dark value, so each theme can pass
-   contrast. Give the same value to both when a brand needs no change.
-   `error` and `onError` also have a light and a dark value. A deep red falls
-   short of contrast on a dark page, so dark mode uses a light red with dark
-   ink. `errorContainer` and `onErrorContainer` colour inline error messages
-   in each theme.
-3. Add it to `DesignBrands.all`, so the contrast tests cover it.
-4. Pass that brand into `DesignSystemTheme.light(...)` and `DesignSystemTheme.dark(...)`
+1. Create a new `DesignBrand` in `lib/src/theme/design_brands.dart`.
+2. Give it the required brand tokens. `primary`, `onPrimary`, `secondary` and
+   `onSecondary` each have a light and a dark value, so each theme can pass the
+   contrast tests. If a brand needs no change between themes, give both the
+   same value. `error` and `onError` also have a light and a dark value. A deep
+   red does not have enough contrast on a dark page, so dark mode uses a light
+   red with dark text. `errorContainer` and `onErrorContainer` set the colours
+   of inline error messages in each theme.
+3. Add the brand to `DesignBrands.all`, so the contrast tests cover it.
+4. Pass the brand to `DesignSystemTheme.light(...)` and
+   `DesignSystemTheme.dark(...)`.
 
 ## Branded controls
 
 A branded control looks the same on Material and Cupertino, because a third
-party owns its look. `AppGoogleSignInButton` follows Google's branding
-guidelines: colours, Google Sans Medium 14/20 and a 1 px border. Its 12 px
-corner radius, 16 px side padding and 48 px height match `AppButton`, inside
-the rectangular shape the guidelines allow. Only the press feedback and the
-gap after the mark (10 px Android, 12 px iOS) follow the platform.
+party sets its look. `AppGoogleSignInButton` follows Google's branding
+guidelines: the colours, Google Sans Medium 14/20, and a 1 px border. Its 12 px
+corner radius, 16 px side padding, and 48 px height match `AppButton`. The
+guidelines allow this rectangular shape. Only the press feedback and the gap
+after the mark (10 px on Android, 12 px on iOS) follow the platform.
 
 The "G" mark in `assets/google/` comes unchanged from Google's sign-in asset
 kit (<https://developers.google.com/identity/branding-guidelines>). The kit
-draws the mark with effects that Flutter cannot render from SVG, so the asset
-is the kit's PNG renders at 1x to 4x. Its transparency is recovered by
-comparing the kit's light-tile and dark-tile renders of the same mark. Do not
-redraw or recolour it.
+draws the mark with effects that Flutter cannot render from SVG. So the asset
+is the kit's PNG renders, at 1x to 4x. The transparency comes from a comparison
+of the kit's light-tile and dark-tile renders of the same mark. Do not redraw
+or recolour the mark.
 
 ## Package structure
 
@@ -125,7 +119,7 @@ redraw or recolour it.
 lib/
   design_system.dart
   src/adaptive/
-    app_button.dart, app_text_field.dart, ... (one primitive per file)
+    app_button.dart, app_text_field.dart, ... (one control per file)
   src/branded/
     app_google_sign_in_button.dart
   src/theme/
@@ -137,15 +131,17 @@ lib/
     extensions/
 ```
 
-## Notes for future extraction
+## What could move here next
 
-The current scope is shared theming and adaptive UI primitives.
-
-The next candidates for shared extraction are:
+The package holds the theme and the adaptive controls. These are the next
+candidates:
 
 - spacing and radius tokens
-- shared reusable widgets
-- icon and asset strategy
+- shared widgets that more than one app needs
+- a common way to handle icons and assets
 
-Keep the package focused on reusable presentation concerns rather than turning it into a dumping
-ground for anything "shared".
+Add something only when it is presentation code that more than one app can
+use. Code that is shared but not presentation code does not belong here.
+
+The [component gallery](example/README.md) shows every adaptive control on
+Material and Cupertino side by side.

@@ -1,45 +1,55 @@
-# Project Tweety Navigation
+# App navigation
 
-This folder owns the app-specific side of navigation. Reusable mechanics live in the local `navigation` package at `packages/navigation`.
+This folder holds the parts of navigation that belong to Project Tweety. The
+shared parts, such as the tab shell and the router factory, are in the
+[`navigation` package](../../../packages/navigation/README.md).
 
-## Ownership Split
+## Who owns what
 
-App-owned in `lib/presentation/navigation`:
+The app owns these, in `lib/presentation/navigation/`:
 
-- route names and paths in `app_routes.constants.dart`
+- the route names and paths, in `app_routes.constants.dart`
 - the `AppTab` enum
-- localized tab labels and icons in `tabs/app_tab_configs.constants.dart`
-- page builders and nested route trees in `app.router.dart`
-- feature-facing helpers in `navigation.extension.dart`
-- analytics tracker and navigator observers in `analytics/`
+- the translated tab labels and the icons, in
+  `tabs/app_tab_configs.constants.dart`
+- the page builders and the nested route trees, in `app.router.dart`
+- the helpers that features call, in `navigation.extension.dart`
+- the analytics tracker and the navigator observers, in `analytics/`
 - the route error page, in `lib/presentation/pages/route_error/`
 
-Package-owned in `packages/navigation`:
+The package owns these, in `packages/navigation/`:
 
-- tab shell rendering
-- adaptive bottom navigation and navigation rail behavior
-- branch navigator key creation
-- generic tab reselect lifecycle
+- the tab shell and the navigation controls that adapt to screen size
+- the navigator keys for each tab
+- the tab reselect behaviour
 - `createNavigationRouter<TTab>()`
 
-The package must not import app pages, app localization, app route constants, or `AnalyticsFacade`.
+The package must not import app pages, app translations, app route constants,
+or `AnalyticsFacade`.
 
-## How Routing Works
+## How routing works
 
-`app.router.dart` is the composition point:
+`app.router.dart` puts the router together:
 
-1. The app creates analytics wiring.
-2. The app defines `NavigationBranch<AppTab>` values with `GoRoute` trees and page builders.
-3. The app passes `appTabConfigs`, branches, root redirect data, observers, and the error builder into `createNavigationRouter<AppTab>()`.
-   A location that no route matches redirects to `/home/not-found`, the app's not-found page shown over Home. The error builder shows the same page as a fallback, for the one case the redirect does not cover.
-4. The package builds the `GoRouter`, `StatefulShellRoute.indexedStack`, branch navigators, and adaptive navigation shell.
+1. The app creates the analytics objects.
+2. The app defines a `NavigationBranch<AppTab>` for each tab, with its
+   `GoRoute` tree and page builders.
+3. The app passes `appTabConfigs`, the branches, the root redirect, the
+   observers, and the error builder to `createNavigationRouter<AppTab>()`.
+4. The package builds the `GoRouter`, the `StatefulShellRoute.indexedStack`,
+   the navigator for each tab, and the adaptive shell.
 
-This keeps the route graph easy to scan while moving repeated shell logic out of the app.
+A location that no route matches redirects to `/home/not-found`. That is the
+app's not-found page, shown over Home. The error builder shows the same page
+for the one case the redirect does not cover.
 
-## Deep Links
+With this split, you can read the whole route tree in one file. The repeated
+shell code stays in the package.
 
-`go_router` treats the incoming location as the source of truth, so routes such
-as `/settings/app-preferences` and `/logs/:entryId` can be opened directly.
+## Deep links
+
+`go_router` uses the incoming location as the source of truth. So a person can
+open a route such as `/settings/app-preferences` or `/logs/:entryId` directly.
 
 ### Links from outside the app
 
@@ -51,84 +61,92 @@ projecttweety://app/logs/abc       → /logs/abc
 projecttweety://app/settings       → /settings
 ```
 
-The Android and iOS engines send the whole link to the router, with the
-scheme and the host. The router's first decision,
-`RouteAccessPolicy.locationAccessDecision`, sends a link to its in-app
-location: the path, the query and the fragment. It drops the scheme and the
-host. So the host is always `app`, and the route follows it. In
-`projecttweety://logs/abc`, `logs` is the host, so the route is `/abc`, and
-the not-found page shows.
+The Android and iOS engines send the whole link to the router, with the scheme
+and the host. The router's first decision,
+`RouteAccessPolicy.locationAccessDecision`, turns the link into an in-app
+location: the path, the query, and the fragment. It drops the scheme and the
+host. So the host is always `app`, and the route comes after it. In
+`projecttweety://logs/abc`, `logs` is the host, so the route is `/abc`, and the
+not-found page shows.
 
-After that first decision, the link is a normal location. It goes through
-the launch gate. A signed-out person sees sign-in first, then the linked
+After that first decision, the link is a normal location. It goes through the
+launch gate. A person who is signed out sees sign-in first, then the linked
 page.
 
-The registration is in `android/app/src/main/AndroidManifest.xml` (an intent
-filter on `MainActivity`) and `ios/Runner/Info.plist` (an entry in
-`CFBundleURLTypes`, beside the Google sign-in scheme). Flutter deep linking
-is on by default, so no Flutter setting is needed.
+The link scheme is registered in two files:
+
+- `android/app/src/main/AndroidManifest.xml`, as an intent filter on
+  `MainActivity`
+- `ios/Runner/Info.plist`, as an entry in `CFBundleURLTypes`, beside the
+  Google sign-in scheme
+
+Flutter deep linking is on by default, so you do not need a Flutter setting.
 
 ### Limitations
 
 **There are no `https://` links, and there will not be.** Verified web links
-(Android App Links and iOS Universal Links) need a web domain that the
-project owns. The domain hosts a file that proves the app may open its links.
-This is a playground project, and it has no domain, so these links are out of
-scope. The custom `projecttweety://` link is the only link from outside the
-app. This has these results:
+(Android App Links and iOS Universal Links) need a web domain that the project
+owns. The domain hosts a file that proves the app may open its links. This is
+a playground project with no domain, so these links are out of scope. The
+custom `projecttweety://` link is the only link from outside the app. This has
+three results:
 
-- **Many apps do not make the link tappable.** Gmail, most chat apps and many
+- **Many apps do not make the link tappable.** Gmail, most chat apps, and many
   web pages make only `https://` links tappable. In those apps, a
-  `projecttweety://` link shows as plain text. Do not expect a link in an
-  email or a chat message to open the app.
+  `projecttweety://` link shows as plain text. Do not expect a link in an email
+  or a chat message to open the app.
 - **A device without the app does nothing with the link.** There is no web
   page to fall back to.
 - **Any app can claim the same scheme.** The operating system does not check
   who owns `projecttweety://`. If another app on the device claims it, the
-  link can open that app instead. So a link must never carry a secret, such
-  as a token or a one-time code. The launch gate and the Firestore rules
-  still protect the data, because each link is only a location.
+  link can open that app instead. So a link must never carry a secret, such as
+  a token or a one-time code. The launch gate and the Firestore rules still
+  protect the data, because each link is only a location.
 
 The link works well from places that open it directly: notifications, QR
 codes, and the test commands in
 [navigation testing](../../../docs/testing/navigation.md#links-from-outside-the-app).
 
 After a sign-out, the gate carries no location to the next sign-in (see
-[Launch Gate](#launch-gate)). This includes a link opened before the person
-signs in again: sign-in then goes Home, not to the link.
+[Launch gate](#launch-gate)). This includes a link opened before the person
+signs in again. Sign-in then goes to Home, not to the link.
 
-Widget tests send links with `MyApp(initialLocation: ...)` for a cold start,
-and through the system navigation channel for a running app.
+Widget tests send links in two ways. `MyApp(initialLocation: ...)` tests a
+cold start. The system navigation channel tests an app that is already
+running.
 
-## Launch Gate
+## Launch gate
 
 A person who is signed out cannot reach the app. The gate is the router's
-top-level redirect, not a widget above the router and not per-route guards:
+top-level redirect. It is not a widget above the router, and it is not a set of
+guards on each route.
 
-- `RouteAccessPolicy.sessionAccessDecision` decides, from the Session and the
-  requested location, whether to allow it or redirect.
-- Signed out, the gate sends every location to `/sign-in?from=<location>`.
-  Signed in, it sends `/sign-in` to the carried location, or Home when there
-  is none or it is not an in-app path.
+- `RouteAccessPolicy.sessionAccessDecision` uses the Session and the requested
+  location to decide whether to allow the location or redirect.
+- When the person is signed out, the gate sends every location to
+  `/sign-in?from=<location>`.
+- When the person is signed in, the gate sends `/sign-in` to the carried
+  location. If there is no carried location, or it is not an in-app path, the
+  gate sends `/sign-in` to Home.
 - After a sign-out, the gate sends every location to `/sign-in` and carries
-  nothing. The next sign-in can be a different Account, so it goes Home, not
-  to the page of the Session that ended.
+  nothing. The next sign-in can be a different Account, so it goes to Home, not
+  to the last page of the Session that ended.
 - `SessionNotifier` gives the redirect the current Session, and whether that
-  Session followed a sign-out. It re-runs the redirect each time the Session
-  changes, through `refreshListenable`. `MyApp` owns it and disposes it with
-  the router.
-- `/sign-in` sits beside the tab shell, so it renders without tabs.
+  Session started after a sign-out. It runs the redirect again each time the
+  Session changes, through `refreshListenable`. `MyApp` owns the notifier and
+  disposes it with the router.
+- `/sign-in` sits beside the tab shell, so it shows without tabs.
 
-The sign-in page never navigates. Signing in changes the Session, and the gate
-moves the person on.
+The sign-in page never navigates. A sign-in changes the Session, and the gate
+then moves the person on.
 
-## Route Guards
+## Route guards
 
-Route guards live in `app.router.dart` on the `GoRoute` definitions. Pages should
-not decide whether they are allowed to render. The router decides whether a
-location can be displayed before the guarded page is built.
+Route guards are in `app.router.dart`, on the `GoRoute` definitions. A page
+does not decide whether it can show. The router decides whether a location can
+show before it builds the guarded page.
 
-The temporary manual guard for Settings is controlled by:
+A temporary manual guard protects Settings. Turn it on with:
 
 ```sh
 flutter run --dart-define=CAN_ACCESS_SETTINGS=false
@@ -140,36 +158,41 @@ When `CAN_ACCESS_SETTINGS` is `false`, these routes redirect to
 - `/settings`
 - `/settings/app-preferences`
 
-`/access-denied` is a fallback explanation route for authorization failures.
-It is not the right destination for every guard failure. When a user can resolve
-the blocked condition, redirect them to the journey that resolves it instead:
+`/access-denied` explains an authorization failure. It is the last choice for a
+failed guard. When the person can fix the blocked condition, send them to the
+page that fixes it:
 
-- signed out user: redirect to sign-in and preserve the intended route (the
-  launch gate above does this)
-- incomplete profile: redirect to profile completion and preserve the intended route
-- missing role or entitlement: show access denied, request access, or upgrade flow
-- unknown auth state: show a loading/splash gate, then re-evaluate
+| Condition                     | Where to send the person                                                                       |
+|-------------------------------|------------------------------------------------------------------------------------------------|
+| Signed out                    | Sign-in, keeping the intended route. The launch gate does this.                                 |
+| Profile not complete          | Profile completion, keeping the intended route.                                                 |
+| Missing role or entitlement   | Access denied, a request-access page, or an upgrade page.                                       |
+| Sign-in state not known yet   | A loading page. Check again when the state is known.                                            |
 
-Testing notes live in [`docs/testing/navigation.md`](../../../docs/testing/navigation.md).
+The testing notes are in [`docs/testing/navigation.md`](../../../docs/testing/navigation.md).
 
-## Adaptive Shell
+## Adaptive shell
 
-The shared shell switches navigation chrome from the available width:
+The package chooses the bottom bar, rail, drawer, or sidebar. Its
+[adaptive shell section](../../../packages/navigation/README.md#adaptive-shell)
+lists the breakpoints.
 
-- compact width below `600dp`: bottom `NavigationBar`
-- medium width from `600dp`: compact `NavigationRail` with labels under icons
-- tablet width from `1200dp`: permanent `NavigationDrawer`
+Each page still decides its own content layout. For example, Logs uses
+`/logs/:entryId` as a nested route. A compact screen shows the log entry
+details as a separate page. A wider screen can show the list and the selected
+details side by side.
 
-Feature pages should still decide their own content layout. For example, the Logs branch uses `/logs/:entryId` as a nested route: compact widths show details as a page, while wider widths can keep the list and selected details visible together.
+## Add a nested route
 
-## Adding a Nested Route
+1. Add the route name and path to `AppRoutes`.
+2. Add the `GoRoute` as a child route under the correct branch in
+   `app.router.dart`. Build its page with `pageBuilder` and `platformPage`. The
+   router rejects `builder`.
+3. If feature code needs to open the route, add a helper to
+   `navigation.extension.dart`.
+4. Call the helper from the page. Do not hard-code route names.
 
-1. Add the route name/path to `AppRoutes`.
-2. Add the `GoRoute` as a child route under the correct branch in `app.router.dart`. Build its page with `pageBuilder` and `platformPage`; the router rejects `builder`.
-3. Add a helper to `navigation.extension.dart` if feature code needs to open it.
-4. Use the helper from the page instead of hard-coding route names.
-
-Example shape:
+The route has this shape:
 
 ```dart
 GoRoute(
@@ -182,42 +205,37 @@ GoRoute(
       path: AppRoutes.settingsAppPreferencesPath,
       name: AppRoutes.settingsAppPreferencesName,
       pageBuilder: (context, state) =>
-      platformPage(context, state, const AppPreferencesPage()),
+          platformPage(context, state, const AppPreferencesPage()),
     ),
   ],
 )
 ```
 
-## Adding a Top-Level Tab
+## Add a top-level tab
 
 1. Add a value to `AppTab`.
 2. Add a `NavigationTabConfig<AppTab>` to `tabs/app_tab_configs.constants.dart`.
 3. Add a matching `NavigationBranch<AppTab>` to `app.router.dart`.
-4. Keep `AppTab`, `appTabConfigs`, and branch order aligned.
-5. Add or update navigation widget coverage for tab rendering and branch switching.
+4. Keep `AppTab`, `appTabConfigs`, and the branches in the same order.
+5. Add or update the navigation widget tests for how the tabs show and switch.
 
-The package validates that every tab has a branch, but readable ordering is still the app's responsibility.
+The package checks that every tab has a branch. Keeping the order readable is
+the app's job.
 
-## Tab Reselect
+## Tab reselect
 
-Root tab pages can register active-tab behavior with:
-
-```dart
-TabReselectHandler<AppTab>(
-  tab: AppTab.logs,
-  onReselect: _scrollToTop,
-  child: PageScaffold(...),
-)
-```
-
-Use this for UI-local actions such as scrolling to the top or focusing a search field. Nested routes do not run custom reselect behavior; tapping the active tab from a nested route returns that branch to its root.
+A root tab page can run an action when the person taps its tab again. The
+[package README](../../../packages/navigation/README.md#tab-reselect) shows how
+to register it. Logs uses it to scroll to the top.
 
 ## Analytics
 
-Analytics is intentionally still app-owned. `app.router.dart` creates the current tracker/observers and passes callbacks into package APIs:
+The app still owns analytics, on purpose. `app.router.dart` creates the current
+tracker and observers, and passes callbacks to the package:
 
 ```dart
 onTabRouteSelected: analyticsTracker?.trackScreenName,
 ```
 
-When analytics stabilizes, it can be split into a separate package without making `packages/navigation` depend on Project Tweety.
+When the analytics design is stable, you can move it to its own package.
+`packages/navigation` must still not depend on Project Tweety.

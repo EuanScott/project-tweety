@@ -1,19 +1,23 @@
-# design_system Component Gallery
+# design_system component gallery
 
-A Flutter web app that renders every `design_system` adaptive widget in
-simultaneous Material (Android) and Cupertino (iOS) comparison panes, for
-visual evaluation without running the full `project_tweety` app.
+The component gallery is a Flutter web app. It shows every adaptive control in
+`design_system` twice, side by side: once as Material (Android) and once as
+Cupertino (iOS). Use it to check how a control looks without running the full
+`project_tweety` app.
 
-See [ADR-0005](../../../docs/decisions/0005-design-system-example-app-location.md)
-for why this lives inside the package.
+[ADR-0005](../../../docs/decisions/0005-design-system-example-app-location.md)
+explains why the gallery is inside the package.
 
-## Run
+## Run the gallery
+
+From this folder, run:
 
 ```sh
 flutter pub get
 flutter run -d chrome
 ```
 
-This is a dev-only POC — no automated tests, no deployment. See the
+The gallery is a proof of concept for development only. It has no automated
+tests and no deployment. The
 [component gallery spec](https://github.com/EuanScott/project-tweety/issues/15)
-for full scope and the deferred backlog.
+gives the full scope and the work that is not done yet.

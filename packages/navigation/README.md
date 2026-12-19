@@ -1,31 +1,38 @@
-# Navigation Package
+# Navigation package
 
-`navigation` is a local Flutter package for reusable tab-shell navigation mechanics. It is intentionally app-agnostic: consuming apps provide route names, paths, page builders, localization, and analytics callbacks.
+`navigation` is a local Flutter package for tab-based navigation. It builds
+the tab shell and the router. It knows nothing about a specific app. The app
+gives it the route names, paths, page builders, translated labels, and
+analytics callbacks.
 
-## What This Package Owns
+## What the package owns
 
-- `createNavigationRouter<TTab>()` for assembling a tab-shell `GoRouter`
-- `NavigationShell<TTab>` for `StatefulNavigationShell` + adaptive `NavigationBar`/`NavigationRail`/`NavigationDrawer`
-- `NavigationTabConfig<TTab>` for tab metadata
-- `NavigationBranch<TTab>` for app-provided branch route trees
-- `NavigationNavigatorKeys<TTab>` for root and branch navigator keys
-- `TabReselectController<TTab>`, `TabReselectScope<TTab>`, and `TabReselectHandler<TTab>`
+- `createNavigationRouter<TTab>()` builds a `GoRouter` with a tab shell.
+- `NavigationShell<TTab>` shows the active tab and the navigation controls that
+  fit the screen size. See [Adaptive shell](#adaptive-shell).
+- `NavigationTabConfig<TTab>` describes one tab.
+- `NavigationBranch<TTab>` holds the route tree that the app gives for one tab.
+- `NavigationNavigatorKeys<TTab>` creates the root navigator key and one key
+  for each tab.
+- `TabReselectController<TTab>`, `TabReselectScope<TTab>`, and
+  `TabReselectHandler<TTab>` run a callback when a person taps the tab that is
+  already selected.
 
-## What Consuming Apps Own
+## What the app owns
 
-Apps must keep these outside the package:
+The app keeps these outside the package:
 
-- route constants and route names
-- actual `GoRoute` trees and page builders
-- app tab enum values
-- localized tab labels
-- the route error page, passed as `errorBuilder`
-- app navigation extensions
-- analytics facades, trackers, and observers
+- the route constants and route names
+- the `GoRoute` trees and their page builders
+- the tab enum
+- the translated tab labels
+- the route error page, which the app passes as `errorBuilder`
+- the app's navigation extensions
+- the analytics facades, trackers, and observers
 
-This keeps the package reusable and prevents dependencies on a specific app.
+Because of this split, the package has no dependency on any one app.
 
-## Basic Usage
+## Basic usage
 
 ```dart
 final router = createNavigationRouter<AppTab>(
@@ -41,17 +48,18 @@ final router = createNavigationRouter<AppTab>(
           path: AppRoutes.homePath,
           name: AppRoutes.homeName,
           pageBuilder: (context, state) =>
-      platformPage(context, state, const Home()),
+              platformPage(context, state, const Home()),
         ),
       ],
     ),
   ],
-  // The app owns this page. See "The Route Error Page" below.
+  // The app owns this page. See "The route error page" below.
   errorBuilder: (context, error) => const MyErrorPage(),
 );
 ```
 
-The app can pass observers and analytics callbacks without the package knowing the analytics implementation:
+The app can pass observers and analytics callbacks. The package does not know
+how the app implements analytics:
 
 ```dart
 createNavigationRouter<AppTab>(
@@ -61,10 +69,10 @@ createNavigationRouter<AppTab>(
 );
 ```
 
-Routes that must render without tabs, such as a sign-in page, go in `routes`.
-They sit beside the tab shell. A top-level `redirect` decides where each
-location may go, and `refreshListenable` re-runs that redirect when the app's
-state changes. The package does not know what the state means:
+A route that must show without tabs, such as a sign-in page, goes in `routes`.
+These routes sit beside the tab shell. A top-level `redirect` decides where
+each location goes. `refreshListenable` runs that redirect again when the app's
+state changes. The package does not know what that state means:
 
 ```dart
 createNavigationRouter<AppTab>(
@@ -75,11 +83,14 @@ createNavigationRouter<AppTab>(
 );
 ```
 
-## The Route Error Page
+## The route error page
 
-The router shows this page when it cannot resolve a location. The package has no default page, because it holds no text or theme of its own. `errorBuilder` is required, so an app without an error page does not compile.
+The router shows this page when no route matches a location. The package has
+no default page, because it has no text or theme of its own. `errorBuilder` is
+required, so an app without an error page does not compile.
 
-The smallest useful version, with no separate page class. Give it a way out, and use the app's own text and theme:
+The smallest useful version needs no separate page class. Give the person a way
+out, and use the app's own text and theme:
 
 ```dart
 errorBuilder: (context, error) => Scaffold(
@@ -92,19 +103,31 @@ errorBuilder: (context, error) => Scaffold(
 ),
 ```
 
-## Adaptive Shell
+## Adaptive shell
 
-`NavigationShell<TTab>` uses the width available to the shell:
+`NavigationShell<TTab>` picks its navigation controls from the space it has.
 
-- below `600dp`: bottom `NavigationBar`
-- `600dp` to `1199dp`: compact `NavigationRail` with labels under icons
-- `1200dp` and wider: permanent `NavigationDrawer`
+On Android and other non-iOS platforms, the shell width decides:
 
-The package only adapts the shared navigation chrome. Consuming apps keep route definitions and destination-specific layouts, including list-detail behavior, in their own presentation layer.
+- below `600dp`: a bottom `NavigationBar`
+- `600dp` to `1199dp`: a `NavigationRail` with labels under the icons
+- `1200dp` and wider: a permanent `NavigationDrawer`
 
-## Tab Configuration
+On iOS, the shortest side of the window decides, so an iPhone keeps its tab
+bar in landscape:
 
-Tab configuration is app-owned because labels, icons, route names, and tab ids are app decisions.
+- below `600dp`: a bottom `CupertinoTabBar`
+- `600dp` and wider: a sidebar. The sidebar shows icons only in portrait and
+  shows labels too in landscape. The person can toggle it. The toggle lasts
+  until the orientation changes.
+
+The package adapts only the shared navigation controls. Each app keeps its
+route definitions and its page layouts, including list-detail layouts.
+
+## Tab configuration
+
+The app owns the tab configuration, because the labels, icons, route names,
+and tab IDs are app decisions.
 
 ```dart
 const appTabConfigs = [
@@ -118,21 +141,26 @@ const appTabConfigs = [
 ];
 ```
 
-`labelBuilder` receives `BuildContext` so the app can resolve localization without exposing localization types to the package.
+`labelBuilder` gets a `BuildContext`. The app uses it to look up the
+translated label, so the package never sees the app's translation types.
 
 ## Pages
 
-Every `GoRoute` must use `pageBuilder` with `platformPage`. iOS and macOS get a
-`CupertinoPage`, which slides in and closes with the edge swipe. Other
-platforms get a `MaterialPage`. `createNavigationRouter` throws an
-`ArgumentError` for a `GoRoute` that uses `builder`: go_router cannot detect the
-`material_ui` app, so a `builder` route gets a page with no transition and no
-back gesture. The router shows the `errorBuilder` widget on the same platform
-page. See [ADR-0015](../../docs/decisions/0015-native-pages-for-every-route.md).
+Every `GoRoute` must use `pageBuilder` with `platformPage`. On iOS and macOS,
+`platformPage` gives a `CupertinoPage`, which slides in and closes with the
+edge swipe. Other platforms get a `MaterialPage`.
+
+`createNavigationRouter` throws an `ArgumentError` for a `GoRoute` that uses
+`builder`. The reason: `go_router` cannot detect the `material_ui` app, so a
+`builder` route gets a page with no transition and no back gesture. The router
+also shows the `errorBuilder` widget on a platform page. See
+[ADR-0015](../../docs/decisions/0015-native-pages-for-every-route.md).
 
 ## Branches
 
-Each `NavigationBranch<TTab>` must match one tab config. The router factory validates empty tabs, mismatched counts, duplicates, missing branches, and unknown branches.
+Each `NavigationBranch<TTab>` must match one tab config. The router factory
+throws an error when the tab list is empty, the counts differ, a tab appears
+twice, a tab has no branch, or a branch has no tab.
 
 ```dart
 NavigationBranch<AppTab>(
@@ -144,13 +172,13 @@ NavigationBranch<AppTab>(
       path: AppRoutes.settingsPath,
       name: AppRoutes.settingsName,
       pageBuilder: (context, state) =>
-      platformPage(context, state, const Settings()),
+          platformPage(context, state, const Settings()),
       routes: [
         GoRoute(
           path: AppRoutes.settingsAppPreferencesPath,
           name: AppRoutes.settingsAppPreferencesName,
           pageBuilder: (context, state) =>
-      platformPage(context, state, const AppPreferencesPage()),
+              platformPage(context, state, const AppPreferencesPage()),
         ),
       ],
     ),
@@ -158,30 +186,34 @@ NavigationBranch<AppTab>(
 )
 ```
 
-## Active Tab Reselect
+## Tab reselect
 
-Root tab pages can register a callback for tapping the already-selected tab:
+A root tab page can register a callback for a tap on the tab that is already
+selected:
 
 ```dart
 TabReselectHandler<AppTab>(
-  tab: AppTab.cards,
+  tab: AppTab.logs,
   onReselect: _scrollToTop,
-  child: CardsView(...),
+  child: PageScaffold(...),
 )
 ```
 
-Behavior:
+A tap on a tab does one of three things:
 
-- tapping a different tab switches branch
-- tapping the active tab from a nested route returns that branch to its root
-- tapping the active tab on its root route runs the registered callback
+- A tap on a different tab switches to that tab.
+- A tap on the active tab, from a nested route, returns that tab to its root
+  route.
+- A tap on the active tab, on its root route, runs the registered callback.
 
-Use this for UI-local actions such as scrolling to top or focusing a search field.
+Use the callback for actions inside the page, such as a scroll to the top or
+focus on a search field.
 
-## Package Rules
+## Package rules
 
 - Import this package through `package:navigation/navigation.dart`.
-- Do not import from `lib/src/` in consuming apps.
-- Keep package APIs generic over `TTab extends Object`.
-- Do not add app-specific route constants, localization, analytics, pages, or business logic.
-- Add focused package tests when public behavior changes.
+- Do not import from `lib/src/` in an app.
+- Keep the package APIs generic over `TTab extends Object`.
+- Do not add app route constants, translations, analytics, pages, or business
+  rules.
+- Add focused package tests when public behaviour changes.

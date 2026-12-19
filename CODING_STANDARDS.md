@@ -6,6 +6,8 @@ reasons behind each rule live in the ADRs in [docs/decisions](docs/decisions/REA
 
 ## Git workflow
 
+[`CONTRIBUTING.md`](CONTRIBUTING.md) explains these rules for people.
+
 - Development is trunk-based. Commit directly on `main`, or on the branch the
   user has checked out.
 - Create a branch or pull request only when the user asks for one.
