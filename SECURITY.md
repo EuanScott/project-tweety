@@ -53,9 +53,9 @@ Gradle lockfiles, and the Android build has none.
 ### Dependency updates
 
 [Dependabot](.github/dependabot.yml) proposes updates every week for pub (the
-app and both packages), Gradle, and GitHub Actions. Dependabot waits 7 days
-after a version is published. A compromised release is usually found and
-removed in that time.
+app, both packages, and the design system example), Gradle, and GitHub
+Actions. Dependabot waits 7 days after a version is published. A compromised
+release is usually found and removed in that time.
 
 Each workflow action is pinned to an exact commit, not to a version tag.
 Someone can move a tag to different code. Nobody can move a commit. Each

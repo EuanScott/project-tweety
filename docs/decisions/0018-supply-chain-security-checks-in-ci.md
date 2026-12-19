@@ -57,9 +57,10 @@ The parts of the decision are:
 - **Read-only tokens.** Every workflow sets read-only token permissions at the
   top level. A job adds write access only where it needs it.
 - **Dependabot.** `.github/dependabot.yml` proposes weekly updates for pub (the
-  app, `packages/design_system` and `packages/navigation`), Gradle and GitHub
-  Actions. Minor and patch updates are grouped into one pull request per
-  ecosystem. A version must be 7 days old before Dependabot proposes it.
+  app, `packages/design_system`, its `example` app and
+  `packages/navigation`), Gradle and GitHub Actions. Minor and patch updates
+  are grouped into one pull request per ecosystem. A version must be 7 days
+  old before Dependabot proposes it.
 - **Security policy.** `SECURITY.md` tells reporters to use GitHub's private
   vulnerability reporting. Secret scanning and push protection are on.
 - **`main` ruleset.** A ruleset blocks force-push to `main` and deletion of

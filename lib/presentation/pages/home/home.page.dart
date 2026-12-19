@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:developer';
 
-import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -9,16 +7,10 @@ import 'package:project_tweety/data/repositories/auth/profile.model.dart';
 import 'package:project_tweety/l10n/app_localizations.dart';
 import 'package:project_tweety/presentation/widgets/page_scaffold.widget.dart';
 
-import '../../extensions/modal.extension.dart';
 import '../../widgets/account/account.cubit.dart';
 import '../../widgets/account/account_avatar.widget.dart';
 import '../../widgets/account/account_modal.widget.dart';
-import '../../widgets/app_modal.widget.dart';
-import '../../widgets/webview_modal.widget.dart';
 import 'bloc/home.bloc.dart';
-
-part 'widgets/home_primary_actions.widget.dart';
-part 'widgets/home_showcase.widget.dart';
 
 class Home extends StatelessWidget {
   const new({super.key});
@@ -32,23 +24,12 @@ class Home extends StatelessWidget {
         ),
         BlocProvider(create: (_) => GetIt.I<AccountCubit>()),
       ],
-      child: BlocListener<HomeBloc, HomeState>(
-        listenWhen: (previous, current) =>
-            previous.lastAction != current.lastAction && current.hasLastAction,
-        listener: (context, state) {
-          final action = state.lastAction;
-
-          if (action != null) {
-            log('Home action pressed: $action');
-          }
-        },
-        child: const _HomeView(),
-      ),
+      child: const _HomeView(),
     );
   }
 }
 
-/// The Home tab: the page chrome with the account action, over the showcase.
+/// The Home tab: the page chrome with the account action, over an empty body.
 class _HomeView extends StatelessWidget {
   const new();
 
@@ -68,7 +49,7 @@ class _HomeView extends StatelessWidget {
         tooltip: l10n.accountAvatarLabel,
         onPressed: () => unawaited(showAccountModal(context)),
       ),
-      body: const _HomeShowcase(),
+      body: const SizedBox.shrink(),
     );
   }
 }

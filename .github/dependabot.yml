@@ -5,6 +5,7 @@ updates:
     directories:
       - /
       - /packages/design_system
+      - /packages/design_system/example
       - /packages/navigation
     schedule:
       interval: weekly

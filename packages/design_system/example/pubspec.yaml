@@ -13,7 +13,7 @@ dependencies:
   # Not used directly in lib/ — provides the font asset design_system's
   # CupertinoListTileChevron needs (reachable via the design_system.dart
   # barrel export, so its icon glyph is tree-shaken in without this).
-  cupertino_icons: ^1.0.8
+  cupertino_icons: ^2.0.0
   cupertino_ui: ^1.1.2
   design_system:
     path: ../
@@ -26,7 +26,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  very_good_analysis: ^10.3.0
+  very_good_analysis: ^11.0.0
 
 flutter:
   uses-material-design: true

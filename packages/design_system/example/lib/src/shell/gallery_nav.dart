@@ -104,12 +104,17 @@ class const _Branding({required final ColorScheme colorScheme})
             ),
           ),
           const SizedBox(width: 10),
-          Text(
-            'Tweety UI Kit',
-            style: TextStyle(
-              color: colorScheme.onSurface,
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
+          Flexible(
+            child: Text(
+              'Tweety UI Kit',
+              overflow: .ellipsis,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                color: colorScheme.onSurface,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
             ),
           ),
         ],

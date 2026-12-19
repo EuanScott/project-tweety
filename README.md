@@ -43,7 +43,7 @@ focus. These are the main things it tries:
 
 ## Quick start
 
-You need Flutter `3.47.8` (Dart `3.13.7`). To install Flutter, follow the
+You need Flutter `3.50.1` (Dart `3.14.0`). To install Flutter, follow the
 [Flutter install guide](https://docs.flutter.dev/get-started/install).
 
 1. Get the dependencies:

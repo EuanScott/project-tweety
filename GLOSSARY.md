@@ -143,8 +143,7 @@ implementation choice, not a settled convention, until a real decision is
 made.
 
 **Resolving action**:
-A caller-supplied control inside a modal's `child` (e.g.
-`webview_modal.widget.dart`'s Cancel/Confirm row) that both closes the modal
+A caller-supplied control inside a modal's `child` (e.g. Cancel/Confirm row) that both closes the modal
 and commits its outcome. The `blocking` variant requires every call site to
 provide one instead of getting a close affordance.
 

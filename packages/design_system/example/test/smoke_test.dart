@@ -1,14 +1,12 @@
 import 'package:design_system_gallery/src/catalog/gallery_catalog.dart';
 import 'package:design_system_gallery/src/shell/gallery_nav.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('GalleryNav renders long labels without overflow', (
     tester,
   ) async {
-    FlutterError.onError = (details) => fail(details.exceptionAsString());
-
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
